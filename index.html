@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Data Center Power Calculator</title>
+  <meta name="description" content="Data Center Power Calculator" />
+  <style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 100vw; height: 100vh; overflow: hidden; font-family: 'Inter', system-ui, -apple-system, sans-serif; background: linear-gradient(135deg, #0f1419 0%, #1a2332 25%, #0d1117 50%, #161b22 75%, #0f1419 100%); color: #ffffff; }
+
+.container {
+  display: flex;
+  flex-direction: column;
+  width: 100vw;
+  height: 100vh;
+  background: linear-gradient(135deg, #0f1419 0%, #1a2332 25%, #0d1117 50%, #161b22 75%, #0f1419 100%);
+  position: relative;
+}
+
+.container::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-image: 
+    radial-gradient(circle at 25% 25%, rgba(59, 130, 246, 0.1) 0%, transparent 25%),
+    radial-gradient(circle at 75% 75%, rgba(168, 85, 247, 0.08) 0%, transparent 25%),
+    radial-gradient(circle at 50% 50%, rgba(34, 197, 94, 0.05) 0%, transparent 25%);
+  pointer-events: none;
+}
+
+.main-container {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.left-panel {
+  width: 350px;
+  min-width: 350px;
+  max-width: 400px;
+  background: rgba(30, 41, 59, 0.95);
+  backdrop-filter: blur(12px);
+  border-right: 1px solid rgba(71, 85, 105, 0.3);
+  padding: 32px 24px;
+  overflow-y: auto;
+  box-shadow: 4px 0 24px rgba(0, 0, 0, 0.3);
+  border-radius: 0 16px 0 0;
+  position: relative;
+  z-index: 10;
+}
+
+.panel-header {
+  margin-bottom: 40px;
+  padding-bottom: 20px;
+  border-bottom: 2px solid rgba(59, 130, 246, 0.2);
+  background: linear-gradient(90deg, rgba(59, 130, 246, 0.1) 0%, transparent 100%);
+  padding: 20px;
+  margin: -32px -24px 40px -24px;
+  border-radius: 16px 0 16px 16px;
+}
+
+.panel-header h2 {
+  font-size: 24px;
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: -0.02em;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+.control-group {
+  margin-bottom: 36px;
+  position: relative;
+  background: rgba(15, 23, 42, 0.4);
+  padding: 24px;
+  border-radius: 16px;
+  border: 1px solid rgba(71, 85, 105, 0.2);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+  transition: all 0.3s ease;
+}
+
+.control-group:hover {
+  border-color: rgba(59, 130, 246, 0.4);
+  box-shadow: 0 8px 32px rgba(59, 130, 246, 0.15);
+  transform: translateY(-2px);
+}
+
+.control-group::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 4px;
+  height: 100%;
+  background: linear-gradient(180deg, #3b82f6, #8b5cf6);
+  border-radius: 4px 0 0 4px;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.control-group.updating::before {
+  opacity: 1;
+}
+
+.control-label {
+  display: block;
+  font-size: 16px;
+  font-weight: 600;
+  color: #e2e8f0;
+  margin-bottom: 16px;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+.slider-container {
+  position: relative;
+}
+
+.slider {
+  width: 100%;
+  height: 8px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #1e293b 0%, #334155 100%);
+  outline: none;
+  -webkit-appearance: none;
+  margin-bottom: 12px;
+  transition: all 0.3s ease;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+.slider:active {
+  transform: scale(1.02);
+}
+
+.slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+  cursor: pointer;
+  border: 3px solid #ffffff;
+  box-shadow: 0 4px 16px rgba(59, 130, 246, 0.4), 0 0 0 4px rgba(59, 130, 246, 0.1);
+  transition: all 0.2s ease;
+}
+
+.slider::-webkit-slider-thumb:hover {
+  transform: scale(1.15);
+  box-shadow: 0 6px 24px rgba(59, 130, 246, 0.6), 0 0 0 6px rgba(59, 130, 246, 0.2);
+}
+
+.slider::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+  cursor: pointer;
+  border: 3px solid #ffffff;
+  box-shadow: 0 4px 16px rgba(59, 130, 246, 0.4);
+  transition: all 0.2s ease;
+}
+
+.slider-value {
+  text-align: right;
+  font-size: 16px;
+  color: #cbd5e1;
+  font-weight: 600;
+  transition: color 0.3s ease;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+.slider-value.updating {
+  color: #3b82f6;
+}
+
+.button-group {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.preset-btn {
+  flex: 1;
+  min-width: 90px;
+  padding: 14px 20px;
+  border: 2px solid rgba(71, 85, 105, 0.4);
+  background: rgba(30, 41, 59, 0.6);
+  color: #e2e8f0;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  position: relative;
+  overflow: hidden;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+.preset-btn::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(59, 130, 246, 0.3), transparent);
+  transition: left 0.5s ease;
+}
+
+.preset-btn.clicked::before {
+  left: 100%;
+}
+
+.preset-btn:hover {
+  background: rgba(51, 65, 85, 0.8);
+  border-color: rgba(59, 130, 246, 0.6);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(59, 130, 246, 0.2);
+}
+
+.preset-btn.active {
+  background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+  border-color: #3b82f6;
+  color: #ffffff;
+  box-shadow: 0 8px 32px rgba(59, 130, 246, 0.4), 0 0 0 2px rgba(59, 130, 246, 0.2);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+.preset-btn.active:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 40px rgba(59, 130, 246, 0.5), 0 0 0 3px rgba(59, 130, 246, 0.3);
+}
+
+.input-container {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.input-field {
+  width: 100%;
+  padding: 16px 20px;
+  border: 2px solid rgba(71, 85, 105, 0.4);
+  background: rgba(30, 41, 59, 0.6);
+  color: #ffffff;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 500;
+  outline: none;
+  transition: all 0.3s ease;
+  backdrop-filter: blur(8px);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+.input-field:focus {
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.2), inset 0 2px 4px rgba(0, 0, 0, 0.2);
+  transform: scale(1.02);
+}
+
+.input-field.updating {
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.2);
+}
+
+.input-prefix {
+  position: absolute;
+  left: 16px;
+  color: #94a3b8;
+  font-size: 16px;
+  font-weight: 600;
+  z-index: 1;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+.input-container:has(.input-prefix) .input-field {
+  padding-left: 36px;
+}
+
+.input-unit {
+  position: absolute;
+  right: 16px;
+  color: #94a3b8;
+  font-size: 14px;
+  font-weight: 600;
+  pointer-events: none;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+.input-container:has(.input-unit) .input-field {
+  padding-right: 60px;
+}
+
+.main-content {
+  flex: 1;
+  background: transparent;
+  padding: 40px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.dashboard {
+  max-width: 1400px;
+  margin: 0 auto;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.dashboard-header {
+  margin-bottom: 48px;
+  text-align: center;
+  background: rgba(15, 23, 42, 0.3);
+  padding: 32px;
+  border-radius: 20px;
+  border: 1px solid rgba(71, 85, 105, 0.2);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+}
+
+.dashboard-header h1 {
+  font-size: 36px;
+  font-weight: 800;
+  color: #ffffff;
+  margin-bottom: 12px;
+  letter-spacing: -0.02em;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+  background: linear-gradient(135deg, #ffffff, #e2e8f0);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.dashboard-header p {
+  font-size: 18px;
+  color: #94a3b8;
+  font-weight: 500;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 28px;
+  flex: 1;
+}
+
+.metric-card {
+  background: rgba(30, 41, 59, 0.85);
+  backdrop-filter: blur(16px);
+  padding: 32px;
+  border-radius: 20px;
+  border: 1px solid rgba(71, 85, 105, 0.3);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+  overflow: hidden;
+}
+
+.metric-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, #3b82f6, #8b5cf6, #ec4899);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.metric-card:hover {
+  transform: translateY(-8px) scale(1.02);
+  box-shadow: 0 20px 60px rgba(59, 130, 246, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  border-color: rgba(59, 130, 246, 0.5);
+}
+
+.metric-card:hover::before {
+  opacity: 1;
+}
+
+.metric-card.updating {
+  border-color: #3b82f6;
+  box-shadow: 0 12px 40px rgba(59, 130, 246, 0.4);
+}
+
+.metric-icon {
+  font-size: 32px;
+  margin-bottom: 16px;
+  opacity: 0.9;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.metric-value {
+  font-size: 36px;
+  font-weight: 800;
+  color: #ffffff;
+  margin-bottom: 8px;
+  letter-spacing: -0.02em;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+  transition: all 0.5s ease;
+}
+
+.metric-card.updating .metric-value {
+  color: #3b82f6;
+  transform: scale(1.05);
+}
+
+.metric-unit {
+  font-size: 16px;
+  color: #94a3b8;
+  font-weight: 600;
+  margin-bottom: 12px;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+.metric-label {
+  font-size: 14px;
+  color: #cbd5e1;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+.footer {
+  background: rgba(15, 23, 42, 0.95);
+  backdrop-filter: blur(12px);
+  border-top: 1px solid rgba(71, 85, 105, 0.3);
+  padding: 20px 40px;
+  text-align: center;
+  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.2);
+  position: relative;
+  z-index: 10;
+}
+
+.footer p {
+  font-size: 14px;
+  color: #94a3b8;
+  font-weight: 500;
+  margin: 0;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+.footer a {
+  color: #3b82f6;
+  text-decoration: none;
+  font-weight: 600;
+  transition: all 0.3s ease;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+.footer a:hover {
+  color: #60a5fa;
+  text-shadow: 0 0 8px rgba(59, 130, 246, 0.5);
+}
+
+@media (max-width: 1200px) {
+  .left-panel {
+    width: 300px;
+    min-width: 300px;
+  }
+  
+  .metrics-grid {
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 20px;
+  }
+}
+
+@media (max-width: 768px) {
+  .container {
+    flex-direction: column;
+  }
+  
+  .main-container {
+    flex-direction: column;
+  }
+  
+  .left-panel {
+    width: 100%;
+    min-width: unset;
+    max-width: unset;
+    border-radius: 0;
+    border-right: none;
+    border-bottom: 1px solid rgba(71, 85, 105, 0.3);
+    max-height: 40vh;
+    overflow-y: auto;
+  }
+  
+  .main-content {
+    padding: 20px;
+    flex: 1;
+    min-height: 0;
+  }
+  
+  .dashboard-header h1 {
+    font-size: 28px;
+  }
+  
+  .metrics-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  
+  .metric-card {
+    padding: 24px;
+  }
+  
+  .footer {
+    padding: 16px 20px;
+  }
+}
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="left-panel">
+    <div class="panel-header">
+      <h2>Data Center Calculator</h2>
+    </div>
+    
+    <div class="control-group">
+      <label class="control-label">IT Load</label>
+      <div class="slider-container">
+        <input type="range" id="itLoad" class="slider" min="0" max="500" value="100">
+        <div class="slider-value">
+          <span id="itLoadValue">100</span> kW
+        </div>
+      </div>
+    </div>
+    
+    <div class="control-group">
+      <label class="control-label">Power Usage Effectiveness (PUE)</label>
+      <div class="button-group">
+        <button class="preset-btn active" data-value="1.2">1.2 Excellent</button>
+        <button class="preset-btn" data-value="1.5">1.5 Average</button>
+        <button class="preset-btn" data-value="2.0">2.0 Legacy</button>
+      </div>
+    </div>
+    
+    <div class="control-group">
+      <label class="control-label">Redundancy Tier</label>
+      <div class="button-group">
+        <button class="preset-btn active" data-value="1.0">N</button>
+        <button class="preset-btn" data-value="1.3">N+1</button>
+        <button class="preset-btn" data-value="2.0">2N</button>
+      </div>
+    </div>
+    
+    <div class="control-group">
+      <label class="control-label">UPS Efficiency</label>
+      <div class="input-container">
+        <input type="number" id="upsEfficiency" class="input-field" min="0" max="100" value="95" step="0.1">
+        <span class="input-unit">%</span>
+      </div>
+    </div>
+    
+    <div class="control-group">
+      <label class="control-label">Electricity Cost</label>
+      <div class="input-container">
+        <span class="input-prefix">$</span>
+        <input type="number" id="electricityCost" class="input-field" min="0" value="0.12" step="0.01">
+        <span class="input-unit">/kWh</span>
+      </div>
+    </div>
+  </div>
+  
+  <div class="main-content">
+    <div class="dashboard">
+      <div class="dashboard-header">
+        <h1>Power & Cost Analysis</h1>
+        <p>Real-time calculations based on your configuration</p>
+      </div>
+      
+      <div class="metrics-grid">
+        <div class="metric-card" id="totalPowerCard">
+          <div class="metric-icon">⚡</div>
+          <div class="metric-value" id="totalPower">120.0</div>
+          <div class="metric-unit">kW</div>
+          <div class="metric-label">Total Facility Power</div>
+        </div>
+        
+        <div class="metric-card" id="coolingOverheadCard">
+          <div class="metric-icon">❄️</div>
+          <div class="metric-value" id="coolingOverhead">20.0</div>
+          <div class="metric-unit">kW</div>
+          <div class="metric-label">Cooling Overhead</div>
+        </div>
+        
+        <div class="metric-card" id="upsLossesCard">
+          <div class="metric-icon">🔋</div>
+          <div class="metric-value" id="upsLosses">6.3</div>
+          <div class="metric-unit">kW</div>
+          <div class="metric-label">UPS Losses</div>
+        </div>
+        
+        <div class="metric-card" id="pueValueCard">
+          <div class="metric-icon">📊</div>
+          <div class="metric-value" id="pueValue">1.20</div>
+          <div class="metric-unit">PUE</div>
+          <div class="metric-label">Power Usage Effectiveness</div>
+        </div>
+        
+        <div class="metric-card" id="annualCostCard">
+          <div class="metric-icon">💰</div>
+          <div class="metric-value" id="annualCost">$126,144</div>
+          <div class="metric-unit">/year</div>
+          <div class="metric-label">Annual Energy Cost</div>
+        </div>
+        
+        <div class="metric-card" id="monthlyCostCard">
+          <div class="metric-icon">📅</div>
+          <div class="metric-value" id="monthlyCost">$10,512</div>
+          <div class="metric-unit">/month</div>
+          <div class="metric-label">Monthly Energy Cost</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <footer class="footer">
+    <p>Powered by Voltek Systems — <a href="https://voltekinc.com" target="_blank">voltekinc.com</a></p>
+  </footer>
+</div>
+<script>
+// Global state to track updates
+let isUpdating = false;
+
+// IT Load slider functionality
+const itLoadSlider = document.getElementById('itLoad');
+const itLoadValue = document.getElementById('itLoadValue');
+
+itLoadSlider.addEventListener('input', function() {
+  itLoadValue.textContent = this.value;
+  addVisualFeedback('slider');
+  calculateMetrics();
+});
+
+// PUE preset buttons
+const pueButtons = document.querySelectorAll('.control-group:nth-child(3) .preset-btn');
+pueButtons.forEach(button => {
+  button.addEventListener('click', function() {
+    pueButtons.forEach(btn => btn.classList.remove('active'));
+    this.classList.add('active');
+    addVisualFeedback('button', this);
+    calculateMetrics();
+  });
+});
+
+// Redundancy tier buttons
+const redundancyButtons = document.querySelectorAll('.control-group:nth-child(4) .preset-btn');
+redundancyButtons.forEach(button => {
+  button.addEventListener('click', function() {
+    redundancyButtons.forEach(btn => btn.classList.remove('active'));
+    this.classList.add('active');
+    addVisualFeedback('button', this);
+    calculateMetrics();
+  });
+});
+
+// Input field validation and real-time updates
+const upsEfficiencyInput = document.getElementById('upsEfficiency');
+const electricityCostInput = document.getElementById('electricityCost');
+
+upsEfficiencyInput.addEventListener('input', function() {
+  if (this.value > 100) this.value = 100;
+  if (this.value < 0) this.value = 0;
+  addVisualFeedback('input', this);
+  calculateMetrics();
+});
+
+electricityCostInput.addEventListener('input', function() {
+  if (this.value < 0) this.value = 0;
+  addVisualFeedback('input', this);
+  calculateMetrics();
+});
+
+// Add visual feedback for control changes
+function addVisualFeedback(type, element) {
+  if (isUpdating) return;
+  
+  switch(type) {
+    case 'slider':
+      const sliderGroup = itLoadSlider.closest('.control-group');
+      const sliderValue = document.getElementById('itLoadValue');
+      sliderGroup.classList.add('updating');
+      sliderValue.classList.add('updating');
+      
+      setTimeout(() => {
+        sliderGroup.classList.remove('updating');
+        sliderValue.classList.remove('updating');
+      }, 1000);
+      break;
+      
+    case 'button':
+      element.classList.add('clicked');
+      const buttonGroup = element.closest('.control-group');
+      buttonGroup.classList.add('updating');
+      
+      setTimeout(() => {
+        element.classList.remove('clicked');
+        buttonGroup.classList.remove('updating');
+      }, 1000);
+      break;
+      
+    case 'input':
+      element.classList.add('updating');
+      const inputGroup = element.closest('.control-group');
+      inputGroup.classList.add('updating');
+      
+      setTimeout(() => {
+        element.classList.remove('updating');
+        inputGroup.classList.remove('updating');
+      }, 1000);
+      break;
+  }
+}
+
+// Calculate all metrics based on current inputs
+function calculateMetrics() {
+  if (isUpdating) return;
+  isUpdating = true;
+  
+  // Get current values
+  const itLoad = parseFloat(document.getElementById('itLoad').value) || 0;
+  const pueValue = parseFloat(document.querySelector('.control-group:nth-child(3) .preset-btn.active').dataset.value) || 1.2;
+  const redundancyMultiplier = parseFloat(document.querySelector('.control-group:nth-child(4) .preset-btn.active').dataset.value) || 1.0;
+  const upsEfficiency = parseFloat(document.getElementById('upsEfficiency').value) || 95;
+  const electricityCost = parseFloat(document.getElementById('electricityCost').value) || 0.12;
+  
+  // Calculate derived values
+  const totalPower = itLoad * pueValue * redundancyMultiplier;
+  const coolingOverhead = itLoad * (pueValue - 1);
+  const upsLosses = (itLoad * (1 - (upsEfficiency / 100))) / (upsEfficiency / 100);
+  
+  // Calculate costs
+  const hoursPerYear = 8760;
+  const annualCost = totalPower * electricityCost * hoursPerYear;
+  const monthlyCost = annualCost / 12;
+  
+  // Add updating animation to all metric cards
+  const metricCards = document.querySelectorAll('.metric-card');
+  metricCards.forEach(card => {
+    card.classList.add('updating');
+  });
+  
+  // Update values with animation delay
+  setTimeout(() => {
+    document.getElementById('totalPower').textContent = totalPower.toFixed(1);
+    document.getElementById('coolingOverhead').textContent = coolingOverhead.toFixed(1);
+    document.getElementById('upsLosses').textContent = upsLosses.toFixed(1);
+    document.getElementById('pueValue').textContent = pueValue.toFixed(2);
+    document.getElementById('annualCost').textContent = '$' + annualCost.toLocaleString(undefined, {maximumFractionDigits: 0});
+    document.getElementById('monthlyCost').textContent = '$' + monthlyCost.toLocaleString(undefined, {maximumFractionDigits: 0});
+    
+    // Remove updating class
+    setTimeout(() => {
+      metricCards.forEach(card => {
+        card.classList.remove('updating');
+      });
+      isUpdating = false;
+    }, 500);
+  }, 200);
+}
+
+// Add smooth animations to metric cards on load
+document.addEventListener('DOMContentLoaded', function() {
+  const metricCards = document.querySelectorAll('.metric-card');
+  metricCards.forEach((card, index) => {
+    card.style.animationDelay = (index * 0.1) + 's';
+    card.style.animation = 'slideInUp 0.8s ease forwards';
+  });
+  
+  // Add CSS animation keyframes
+  const style = document.createElement('style');
+  style.textContent = `
+    @keyframes slideInUp {
+      from {
+        opacity: 0;
+        transform: translateY(30px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    
+    @keyframes pulse {
+      0% { opacity: 1; }
+      50% { opacity: 0.7; }
+      100% { opacity: 1; }
+    }
+    
+    .metric-value {
+      animation: pulse 2s ease-in-out infinite;
+    }
+    
+    .metric-card:hover .metric-value {
+      animation: none;
+    }
+  `;
+  document.head.appendChild(style);
+  
+  // Initial calculation
+  calculateMetrics();
+});
+
+// Add responsive behavior for mobile
+window.addEventListener('resize', function() {
+  clearTimeout(this.resizeTimer);
+  this.resizeTimer = setTimeout(function() {
+    // Trigger a recalculation on resize to ensure proper layout
+    calculateMetrics();
+  }, 250);
+});
+</script>
+</body>
+</html>
